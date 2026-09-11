@@ -3,20 +3,21 @@ __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
-.Python
 *.egg-info/
 dist/
 build/
 .eggs/
+.pytest_cache/
 
-# Virtual environments
+# Virtual environments (and conda's temporary file during env creation)
+condaenv.*.requirements.txt
 .venv/
 venv/
 env/
 ENV/
 
-# Streamlit
-.streamlit/
+# Streamlit — keep config.toml (theme) but never commit secrets
+.streamlit/secrets.toml
 
 # MACE model cache (downloaded automatically at runtime)
 *.model
@@ -33,15 +34,25 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Test outputs
+# Local, non-distributed material
+*.pptx
+_local/
+
+# Simulation outputs (from generated scripts)
 convergence.csv
 md_trajectory.csv
 batch_ranking.csv
-relaxed.vasp
+eos_scan.csv
+eos_fit.txt
+energy.txt
+forces.txt
+relaxed.*
+relaxed/
+final.extxyz
 opt.log
 opt.traj
 md.log
 md.traj
-forces.txt
 slurm-*.out
 slurm-*.err
+*_mace_bundle.zip

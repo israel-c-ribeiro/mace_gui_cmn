@@ -1,1 +1,1 @@
-"""modules package — MACE-Interactive-Lite."""
+"""modules package — CMN-MACE Studio."""

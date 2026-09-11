@@ -1,0 +1,8 @@
+# Test dependencies. The core test-suite does not need MACE or torch:
+#   pip install -r requirements-dev.txt && pytest -q
+ase>=3.23
+streamlit>=1.49
+plotly>=5.17
+pandas>=2.0
+numpy>=1.24
+pytest>=8

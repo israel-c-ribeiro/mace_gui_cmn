@@ -1,0 +1,18 @@
+# CMN-MACE Studio environment — works on Windows, Linux and macOS.
+#
+#   conda env create -f environment.yml
+#   conda activate mace
+#   streamlit run app.py
+#
+# conda provides Python; pip installs MACE, because mace-torch is not
+# published on conda-forge for every platform (notably Windows).
+# PyPI's torch is CPU-only on Windows/macOS and CUDA-enabled on Linux.
+# For a CUDA build on Windows, see https://pytorch.org/get-started/locally/
+name: mace
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt

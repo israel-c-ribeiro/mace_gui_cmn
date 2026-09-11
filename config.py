@@ -1,24 +1,157 @@
 """
-App-wide constants for MACE-Interactive-Lite.
+App-wide constants for CMN-MACE Studio.
 """
 
+from __future__ import annotations
+
 APP_NAME = "CMN-MACE Studio"
-APP_VERSION = "1.0.0"
+APP_TAGLINE = "Machine Learning Potentials for Materials Discovery"
+APP_VERSION = "0.2.0"
+APP_REPO = "https://github.com/israel-c-ribeiro/mace_gui_cmn"
+LAB_NAME = "CMN · UMONS"
+LAB_URL = "http://cmn.umons.ac.be"
 
-# Supported file extensions for the file uploader
-SUPPORTED_EXTENSIONS = ["vasp", "cif", "xyz", "traj", "extxyz"]
+# ── Files ──────────────────────────────────────────────────────────────────
+SUPPORTED_EXTENSIONS = ["vasp", "cif", "xyz", "traj", "extxyz", "poscar", "contcar"]
 
-# MACE model sizes available via mace_mp
-MACE_MODELS: list[str] = ["small", "medium", "large"]
+EXPORT_FORMATS: dict[str, tuple[str, str]] = {
+    # label key → (ase format, filename)
+    "vasp": ("vasp", "structure.vasp"),
+    "cif": ("cif", "structure.cif"),
+    "extxyz": ("extxyz", "structure.extxyz"),
+    "xyz": ("xyz", "structure.xyz"),
+}
 
-# Geometry optimisers available through ASE
+# ── MACE model catalogue ───────────────────────────────────────────────────
+# key → metadata. ``mace_id`` is the string accepted by ``mace_mp(model=…)``.
+MACE_MODELS: dict[str, dict[str, str]] = {
+    "medium": {
+        "mace_id": "medium",
+        "family": "MACE-MP-0",
+        "size": "~350 MB",
+        "tag": "recommended",
+        "train": "MPtrj",
+    },
+    "small": {
+        "mace_id": "small",
+        "family": "MACE-MP-0",
+        "size": "~50 MB",
+        "tag": "fast",
+        "train": "MPtrj",
+    },
+    "large": {
+        "mace_id": "large",
+        "family": "MACE-MP-0",
+        "size": "~1 GB",
+        "tag": "accurate",
+        "train": "MPtrj",
+    },
+    "medium-mpa-0": {
+        "mace_id": "medium-mpa-0",
+        "family": "MACE-MPA-0",
+        "size": "~500 MB",
+        "tag": "improved",
+        "train": "MPtrj + sAlex",
+    },
+    "medium-omat-0": {
+        "mace_id": "medium-omat-0",
+        "family": "MACE-OMAT-0",
+        "size": "~500 MB",
+        "tag": "omat",
+        "train": "OMat24",
+    },
+    "custom": {
+        "mace_id": "",
+        "family": "Custom",
+        "size": "—",
+        "tag": "custom",
+        "train": "your own",
+    },
+}
+DEFAULT_MODEL = "medium"
+
+# ── Simulation options ─────────────────────────────────────────────────────
 OPTIMIZERS: list[str] = ["FIRE", "BFGS", "LBFGS"]
-
-# MD ensembles
 MD_ENSEMBLES: list[str] = ["NVT-Langevin", "NVE-VelocityVerlet"]
-
-# Float precision options
 DTYPES: list[str] = ["float64", "float32"]
+DEVICES: list[str] = ["auto", "cpu", "cuda"]
+EOS_TYPES: list[str] = ["birchmurnaghan", "murnaghan", "vinet", "sj"]
 
-# Vacuum threshold (Å) used to classify a structure as a slab
-VACUUM_THRESHOLD: float = 8.0
+SIM_MODES: list[str] = ["single_point", "optimization", "md", "eos"]
+
+# Default simulation parameters (shared by Run and Script Studio)
+DEFAULT_SIM_PARAMS: dict = {
+    "mode": "optimization",
+    # optimisation
+    "optimizer": "FIRE",
+    "fmax": 0.05,
+    "max_steps": 500,
+    "relax_cell": False,
+    "pressure_gpa": 0.0,
+    # MD
+    "ensemble": "NVT-Langevin",
+    "temperature_k": 300.0,
+    "timestep_fs": 1.0,
+    "n_steps": 500,
+    "friction": 0.01,
+    "md_log_interval": 1,
+    # EOS
+    "eos_strain": 0.06,
+    "eos_points": 7,
+    "eos_type": "birchmurnaghan",
+}
+
+# Recipes shown on the Home page — one-click parameter presets.
+RECIPES: list[dict] = [
+    {
+        "id": "relax_bulk",
+        "icon": "🧊",
+        "params": {"mode": "optimization", "optimizer": "FIRE", "fmax": 0.02,
+                   "max_steps": 800, "relax_cell": True, "pressure_gpa": 0.0},
+    },
+    {
+        "id": "relax_slab",
+        "icon": "🪨",
+        "params": {"mode": "optimization", "optimizer": "FIRE", "fmax": 0.03,
+                   "max_steps": 800, "relax_cell": False, "pressure_gpa": 0.0},
+    },
+    {
+        "id": "md_room",
+        "icon": "🔥",
+        "params": {"mode": "md", "ensemble": "NVT-Langevin", "temperature_k": 300.0,
+                   "timestep_fs": 1.0, "n_steps": 1000, "friction": 0.01},
+    },
+    {
+        "id": "eos_bulk",
+        "icon": "📐",
+        "params": {"mode": "eos", "eos_strain": 0.06, "eos_points": 9,
+                   "eos_type": "birchmurnaghan"},
+    },
+]
+
+# ── SLURM defaults ─────────────────────────────────────────────────────────
+DEFAULT_SLURM: dict = {
+    "job_name": "mace_job",
+    "nodes": 1,
+    "ntasks": 1,
+    "cpus_per_task": 8,
+    "mem_gb": 32,
+    "time_hours": 24,
+    "partition": "gpu",
+    "use_gpu": True,
+    "n_gpus": 1,
+    "env_kind": "conda",     # conda | venv | module
+    "env_name": "mace",
+    "extra_modules": "",
+    "email": "",
+}
+
+# ── Structure heuristics ───────────────────────────────────────────────────
+VACUUM_THRESHOLD: float = 8.0          # Å — slab detection
+MAX_ATOMS_FOR_BONDS: int = 500         # 3D viewer bond drawing limit
+MAX_ATOMS_LIVE_RUN: int = 2000         # soft warning for in-browser runs
+
+# ── UI ─────────────────────────────────────────────────────────────────────
+LANGUAGES: dict[str, str] = {"en": "English", "fr": "Français", "pt": "Português"}
+DEFAULT_LANGUAGE = "en"
+DEFAULT_THEME = "dark"

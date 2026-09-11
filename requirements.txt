@@ -1,7 +1,9 @@
-streamlit>=1.35.0
-ase>=3.22.1
-mace-torch>=0.3.6
-torch>=2.0.0
-plotly>=5.17.0
-pandas>=2.0.0
-numpy>=1.24.0
+# Runtime dependencies for CMN-MACE Studio.
+# mace-torch >= 0.3.10 is needed for the MPA-0 and OMAT-0 foundation models.
+mace-torch>=0.3.10
+torch>=2.1
+ase>=3.23
+streamlit>=1.49
+plotly>=5.17
+pandas>=2.0
+numpy>=1.24

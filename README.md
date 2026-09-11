@@ -1,135 +1,174 @@
 <p align="center">
-  <img src="logo.png" alt="CMN-MACE Studio" width="350"/>
+  <img src="logo.png" alt="CMN-MACE Studio" width="560"/>
 </p>
 
-<h1 align="center">CMN-MACE Studio</h1>
+<h1 align="center">CMN-MACE Studio <sub><code>v0.2</code></sub></h1>
 <p align="center">
-  <b>Machine Learning Potentials for Materials Discovery</b><br>
-  Research-grade atomistic simulation platform · ASE + MACE<br>
-  <a href="http://cmn.umons.ac.be">CMN · UMONS</a>
+  <b>Machine-learning potentials, ready in minutes.</b><br>
+  Load a structure · pick a MACE model · run in the browser <i>or</i> export a ready-to-submit HPC bundle.<br>
+  <a href="http://cmn.umons.ac.be">CMN · UMONS</a> — Chimie des Matériaux Nouveaux, University of Mons
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python" />
-  <img src="https://img.shields.io/badge/Streamlit-1.35%2B-red?logo=streamlit" />
-  <img src="https://img.shields.io/badge/MACE-0.3.6%2B-green" />
-  <img src="https://img.shields.io/badge/ASE-3.22%2B-orange" />
+  <a href="https://github.com/israel-c-ribeiro/mace_gui_cmn/actions/workflows/tests.yml"><img src="https://github.com/israel-c-ribeiro/mace_gui_cmn/actions/workflows/tests.yml/badge.svg" alt="tests"/></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Streamlit-1.49%2B-FF4B4B?logo=streamlit&logoColor=white" />
+  <img src="https://img.shields.io/badge/MACE-0.3.10%2B-8B7CFF" />
+  <img src="https://img.shields.io/badge/ASE-3.23%2B-38E1FF" />
+  <img src="https://img.shields.io/badge/UI-EN%20%C2%B7%20FR%20%C2%B7%20PT-FF3D5A" />
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" />
 </p>
 
 ---
 
-## Overview
+## Why
 
-**CMN-MACE Studio** is an interactive web application for running atomistic simulations using the [MACE](https://github.com/ACEsuit/mace) machine-learning interatomic potential within [ASE](https://wiki.fysik.dtu.dk/ase/). It targets researchers in computational materials science who need a fast, configurable, and reproducible workflow — from structure upload to HPC submission — without writing code from scratch.
+Running a [MACE](https://github.com/ACEsuit/mace) foundation model through [ASE](https://wiki.fysik.dtu.dk/ase/) takes a few lines of Python, yet every group member ends up rewriting them with slightly different defaults. **CMN-MACE Studio** is the shared front door: configure a calculation once, then **run it immediately** or **download the exact same setup as a reproducible script and SLURM job**.
 
----
+## Screenshots
+
+| Home (dark) | Home (light · PT) |
+|---|---|
+| ![Home dark](docs/home-dark.png) | ![Home light PT](docs/home-light-pt.png) |
+
+| Structure | Script Studio |
+|---|---|
+| ![Structure](docs/structure-dark.png) | ![Script Studio](docs/script-studio-dark.png) |
 
 ## Features
 
-| Phase | Feature |
-|-------|---------|
-| 1 | File upload — POSCAR/CONTCAR, CIF, XYZ, Extended XYZ, `.traj` |
-| 1 | Structure summary — formula, unit cell, species, PBC |
-| 1 | MACE-MP calculator — small / medium / large / custom model |
-| 1 | Single-point energy & forces |
-| 1 | Geometry optimisation — FIRE / BFGS / LBFGS + optional cell relaxation |
-| 1 | Molecular dynamics — NVT (Langevin) and NVE (VelocityVerlet) |
-| 1 | Interactive Plotly plots — convergence, MD trajectory |
-| 1 | CSV export of all results |
-| 2 | Automatic bulk / slab classification |
-| 2 | Smart parameter suggestions |
-| 3 | Batch "Generate → Relax → Rank" workflow — two-step protocol + energy ranking |
-| 4 | HPC export — `run_mace.py` + `submit.slurm` generator |
-
----
-
-## Project Structure
-
-```
-cmn-mace-studio/
-├── app.py              # Main Streamlit application
-├── config.py           # App-wide constants and defaults
-├── logo.png            # CMN-MACE Studio logo
-├── requirements.txt    # Python dependencies
-└── modules/
-    ├── structure.py    # load_structure, classify_structure, suggest_parameters
-    ├── calculator.py   # get_calculator (cached), detect_device
-    ├── simulation.py   # run_single_point, run_optimization, run_md
-    ├── batch.py        # batch_relax_and_rank
-    ├── codegen.py      # generate_script, generate_slurm
-    └── visualization.py
-```
-
----
+| | |
+|---|---|
+| **Structure** | Upload POSCAR/CONTCAR, CIF, XYZ, Extended XYZ, `.traj` · paste text · 9 built-in examples (Si, Cu, Fe, NaCl, graphene, MoS₂, Pt(111), H₂O, benzene) · supercell, freeze bottom layers, add vacuum · 3D viewer with bonds, cell and fixed atoms |
+| **Models** | MACE-MP-0 (small / medium / large), MACE-MPA-0, MACE-OMAT-0 or your own `.model` · optional D3 dispersion · CPU / GPU · float32 / float64 |
+| **Run** | Single point (energy, forces, stress) · relaxation (FIRE / BFGS / LBFGS, optional cell and pressure) · molecular dynamics (NVT Langevin / NVE) · **equation of state** (V₀, E₀, B₀) · live progress, interactive charts, CSV and structure downloads |
+| **Batch** | Two-step relax & rank of many candidates or a multi-frame `.traj` · export a standalone `run_batch.py` |
+| **Script Studio** | Live preview of `run_mace.py`, `submit.slurm` and `README.md` · SLURM presets, conda / venv / module environments · **one-click zip bundle** with the structure included |
+| **Interface** | Dark by default, light on one click · English · Français · Português · one-click recipes · workspace status · recent runs |
 
 ## Installation
 
-### Option A — conda (recommended, works on all platforms)
+You need [Miniforge](https://conda-forge.org/download/) (or any conda) and git. The same commands work on **Windows, Linux and macOS**.
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/israel-c-ribeiro/mace_gui_cmn.git
 cd mace_gui_cmn
 
-# 2. Create and activate the conda environment
-conda create -n mace python=3.11 -y
+conda env create -f environment.yml     # Python 3.11 + MACE + app, ~5 min
 conda activate mace
-
-# 3. Install MACE and ASE (conda resolves native dependencies automatically)
-conda install -c conda-forge mace-torch ase -y
-
-# 4. Install the remaining Python packages
-pip install streamlit plotly pandas
-
-# 5. Launch the app
-streamlit run app.py
 ```
 
-### Option B — pip (Linux / macOS)
+conda provides Python and pip installs MACE, because `mace-torch` is not available on conda-forge for every platform.
+
+<details>
+<summary><b>Without conda</b> (plain Python 3.10–3.12)</summary>
 
 ```bash
-git clone https://github.com/israel-c-ribeiro/mace_gui_cmn.git
-cd mace_gui_cmn
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+```
+</details>
+
+<details>
+<summary><b>NVIDIA GPU</b></summary>
+
+On Linux, PyPI's `torch` already includes CUDA. On Windows it is CPU-only, so replace it with a CUDA build from <https://pytorch.org/get-started/locally/>, for example:
+
+```bash
+pip install --force-reinstall torch --index-url https://download.pytorch.org/whl/cu126
+```
+
+The sidebar shows the detected device; choose `float32` for speed on GPU.
+</details>
+
+## Launch
+
+```bash
+conda activate mace
 streamlit run app.py
 ```
 
-> **Windows users:** `matscipy` (required by MACE) needs a C compiler on Windows.  
-> Use **Option A (conda)** to avoid this. If you see a MACE warning in the sidebar, the UI still works — only calculations are disabled until MACE is installed.
+Or double-click `run.bat` on Windows, or run `./run.sh` on Linux/macOS. The app opens at <http://localhost:8501>.
 
----
+1. **Sidebar**: pick a model and click **⚡ Load calculator**. The first load downloads the weights, 50 MB to 1 GB, into `~/.cache/mace/`.
+2. **Structure**: upload a file or click an example.
+3. **Run**: choose a task and run it, or press **Export as script**.
+4. **Script Studio**: download the bundle, copy it to your cluster and `sbatch submit.slurm`.
 
-## Quick Start
+Without MACE installed the interface still opens and Script Studio works; only in-browser runs are disabled.
 
-1. Open **http://localhost:8501** after launching the app.
-2. **Sidebar** — select a MACE model (small / medium / large) and click **Load Calculator**.
-3. **Structure tab** — upload your structure file (POSCAR, CIF, XYZ, or `.traj`).
-4. **Simulate tab** — choose a mode (Single Point, Geometry Optimisation, or MD) and run.
-5. **Batch Workflow tab** — upload multiple structures for automated relaxation and energy ranking.
-6. **HPC Export tab** — generate `run_mace.py` and `submit.slurm` scripts for your cluster.
+## Updating
 
----
+```bash
+cd mace_gui_cmn
+git pull
+conda activate mace
+pip install -r requirements.txt --upgrade
+```
 
-## Requirements
+## Project layout
 
-| Package | Min. version |
-|---------|-------------|
-| Python  | 3.10 |
-| streamlit | 1.35.0 |
-| ase | 3.22.1 |
-| mace-torch | 0.3.6 |
-| torch | 2.0.0 |
-| plotly | 5.17.0 |
-| pandas | 2.0.0 |
-| numpy | 1.24.0 |
+```
+mace_gui_cmn/
+├── app.py                 # entry point: theme, language, navigation
+├── config.py              # constants, model catalogue, recipes, defaults
+├── environment.yml        # conda environment (Python + pip requirements)
+├── requirements.txt       # runtime dependencies
+├── requirements-dev.txt   # test dependencies (no MACE needed)
+├── run.bat / run.sh       # launchers
+├── .streamlit/config.toml # default dark theme
+├── modules/               # science and logic
+│   ├── i18n.py            # EN · FR · PT strings
+│   ├── ui.py              # palettes, CSS, components, chart theme
+│   ├── state.py           # session state shared by all pages
+│   ├── structure.py       # load / classify / edit / export / examples
+│   ├── calculator.py      # cached MACE calculator, device detection
+│   ├── simulation.py      # single point · relaxation · MD · EOS
+│   ├── batch.py           # relax & rank
+│   ├── codegen.py         # run_mace.py · run_batch.py · submit.slurm · README · zip
+│   └── visualization.py   # charts and 3D viewer
+├── views/                 # one module per page, sidebar, shared widgets
+├── tests/                 # pytest suite (EMT stands in for MACE)
+└── docs/                  # screenshots
+```
 
----
+## Tests
 
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+The suite runs every simulation mode with ASE's EMT calculator in place of MACE, executes the generated scripts, and renders every page in all languages and both themes. GitHub Actions runs it on Linux and Windows.
+
+## Notes
+
+- Theme and language are stored in the URL (`?lang=fr&theme=light`), so bookmarks keep them.
+- The theme switch uses Streamlit's process-wide setting. That suits the intended use, where each researcher runs the app on their own machine. On a single shared server, everyone sees the theme chosen last.
+
+## Citation
+
+If CMN-MACE Studio helps your research, please cite MACE and the foundation model you used:
+
+```bibtex
+@inproceedings{batatia2022mace,
+  title     = {MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields},
+  author    = {Batatia, Ilyes and Kov{\'a}cs, D{\'a}vid P{\'e}ter and Simm, Gregor N. C. and Ortner, Christoph and Cs{\'a}nyi, G{\'a}bor},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2022}
+}
+
+@article{batatia2024foundation,
+  title   = {A foundation model for atomistic materials chemistry},
+  author  = {Batatia, Ilyes and Benner, Philipp and Chiang, Yuan and others},
+  journal = {arXiv preprint arXiv:2401.00096},
+  year    = {2024}
+}
+```
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT, see [LICENSE](LICENSE). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">Developed by Dr. Israel C. Ribeiro (israelcristian.DACUNHARIBEIRO@umons.ac.be) at <b>CMN · UMONS</b> — Chimie des Matériaux Nouveaux, University of Mons, Belgium.</p>
- 

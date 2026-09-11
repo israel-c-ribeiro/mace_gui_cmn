@@ -1,0 +1,35 @@
+# CMN-MACE Studio — default (dark) theme.
+# The in-app toggle switches to the light palette at runtime; both palettes
+# live in modules/ui.py so this file only needs the dark defaults.
+
+[theme]
+base = "dark"
+primaryColor = "#FF3D5A"
+backgroundColor = "#0A0E1A"
+secondaryBackgroundColor = "#121828"
+textColor = "#E8ECF4"
+linkColor = "#38E1FF"
+codeBackgroundColor = "#0D1322"
+borderColor = "#243049"
+font = "Inter, sans-serif"
+headingFont = "Space Grotesk, Inter, sans-serif"
+codeFont = "JetBrains Mono, monospace"
+baseRadius = "0.75rem"
+buttonRadius = "0.65rem"
+showWidgetBorder = true
+showSidebarBorder = false
+
+[theme.sidebar]
+backgroundColor = "#0D1322"
+secondaryBackgroundColor = "#161D30"
+borderColor = "#243049"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+maxUploadSize = 500
+headless = false
+
+[client]
+toolbarMode = "minimal"
