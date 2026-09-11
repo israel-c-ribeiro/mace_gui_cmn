@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="logo.png" alt="CMN-MACE Studio" width="560"/>
-</p>
-
 <h1 align="center">CMN-MACE Studio <sub><code>v0.2</code></sub></h1>
 <p align="center">
   <b>Machine-learning potentials, ready in minutes.</b><br>
