@@ -21,8 +21,10 @@ def bind(widget: Callable[..., Any], store: dict[str, Any], field: str, key: str
     The widget's value parameter (``value`` / ``default`` / ``index``) must
     **not** be passed — the session key carries it.
     """
-    if key not in st.session_state or st.session_state[key] is None:
-        st.session_state[key] = store[field]
+    # Always seed from the store: the store is the source of truth (``_sync``
+    # keeps it current), and a widget rendered on another page gets a new
+    # identity, so the value left under *key* by the previous page is stale.
+    st.session_state[key] = store[field]
 
     def _sync() -> None:
         v = st.session_state.get(key)

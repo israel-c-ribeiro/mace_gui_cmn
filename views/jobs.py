@@ -150,9 +150,27 @@ def _card(meta: dict) -> None:
                         st.rerun()
 
 
+def _counts(all_jobs: list[dict]) -> None:
+    n = {s: sum(1 for m in all_jobs if m["status"] == s) for s in ("queued", "running", "done", "failed")}
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        st.markdown(
+            "<div style='display:flex;gap:.4rem;flex-wrap:wrap'>"
+            + ui.pill(f"{n['running']} {t('jobs.status.running').lower()}", "accent" if n["running"] else "")
+            + ui.pill(f"{n['queued']} {t('jobs.status.queued').lower()}", "warn" if n["queued"] else "")
+            + ui.pill(f"{n['done']} {t('jobs.status.done').lower()}", "ok" if n["done"] else "")
+            + ui.pill(f"{n['failed']} {t('jobs.status.failed').lower()}", "bad" if n["failed"] else "")
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+    with c2:
+        st.caption(f"{t('jobs.workspace')}: `{jobs.workspace_dir()}`")
+
+
 def _list(filter_key: str) -> None:
     allowed = _FILTERS.get(filter_key)
     all_jobs = jobs.list_jobs()
+    _counts(all_jobs)
     shown = [m for m in all_jobs if allowed is None or m["status"] in allowed]
     if not all_jobs:
         ui.empty_state(t("jobs.empty.title"), t("jobs.empty.body"), "🗂️")
@@ -171,22 +189,6 @@ def _list_live(filter_key: str) -> None:
 
 def render() -> None:
     ui.page_header(t("jobs.title"), t("jobs.subtitle"), "🗂️")
-
-    all_jobs = jobs.list_jobs()
-    n = {s: sum(1 for m in all_jobs if m["status"] == s) for s in ("queued", "running", "done", "failed")}
-    c1, c2 = st.columns([3, 2])
-    with c1:
-        st.markdown(
-            "<div style='display:flex;gap:.4rem;flex-wrap:wrap'>"
-            + ui.pill(f"{n['running']} {t('jobs.status.running').lower()}", "accent" if n["running"] else "")
-            + ui.pill(f"{n['queued']} {t('jobs.status.queued').lower()}", "warn" if n["queued"] else "")
-            + ui.pill(f"{n['done']} {t('jobs.status.done').lower()}", "ok" if n["done"] else "")
-            + ui.pill(f"{n['failed']} {t('jobs.status.failed').lower()}", "bad" if n["failed"] else "")
-            + "</div>",
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.caption(f"{t('jobs.workspace')}: `{jobs.workspace_dir()}`")
 
     filter_key = st.segmented_control(
         t("jobs.filter"), options=list(_FILTERS), format_func=lambda k: t(f"jobs.filter.{k}"),

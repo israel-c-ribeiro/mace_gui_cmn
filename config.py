@@ -6,7 +6,7 @@ from __future__ import annotations
 
 APP_NAME = "CMN-MACE Studio"
 APP_TAGLINE = "Machine Learning Potentials for Materials Discovery"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.3.1"
 APP_REPO = "https://github.com/israel-c-ribeiro/mace_gui_cmn"
 LAB_NAME = "CMN · UMONS"
 LAB_URL = "http://cmn.umons.ac.be"

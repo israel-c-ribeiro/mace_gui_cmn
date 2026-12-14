@@ -1,4 +1,4 @@
-<h1 align="center">CMN-MACE Studio <sub><code>v0.3</code></sub></h1>
+<h1 align="center">CMN-MACE Studio <sub><code>v0.3.1</code></sub></h1>
 <p align="center">
   <b>Machine-learning potentials, ready in minutes.</b><br>
   Load a structure · pick a MACE model · run in the browser <i>or</i> export a ready-to-submit HPC bundle.<br>
@@ -23,13 +23,23 @@ Running a [MACE](https://github.com/ACEsuit/mace) foundation model through [ASE]
 
 ## Screenshots
 
-| Home (dark) | Home (light · PT) |
-|---|---|
-| ![Home dark](docs/home-dark.png) | ![Home light PT](docs/home-light-pt.png) |
+A (cz-C4)2PbI4 layered perovskite (158 atoms) relaxed with MACE-MP-0 medium on a laptop CPU, 31 FIRE steps in about 90 s.
 
-| Structure | Script Studio |
+| Home | Structure · 3D viewer |
 |---|---|
-| ![Structure](docs/structure-dark.png) | ![Script Studio](docs/script-studio-dark.png) |
+| ![Home](docs/home-dark.png) | ![Structure](docs/structure-dark.png) |
+
+| Run · results and trajectory playback | Jobs |
+|---|---|
+| ![Run results](docs/run-results-dark.png) | ![Jobs](docs/jobs-dark.png) |
+
+| Script Studio | Assistant |
+|---|---|
+| ![Script Studio](docs/script-studio-dark.png) | ![Assistant](docs/assistant-dark.png) |
+
+| Light theme · Portuguese |
+|---|
+| ![Home light PT](docs/home-light-pt.png) |
 
 ## Features
 
@@ -147,7 +157,7 @@ mace_gui_cmn/
 │   └── visualization.py   # Plotly charts
 ├── views/                 # one module per page, sidebar, shared widgets
 ├── tests/                 # pytest suite (EMT stands in for MACE)
-└── docs/                  # screenshots
+└── docs/                  # screenshots · wiki page source
 ```
 
 ## Tests

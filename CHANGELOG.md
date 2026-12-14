@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-14
+
+- Parameters set on the Run page are now shown correctly in Script Studio (and vice versa). Widgets bound through `views/bind.py` are re-seeded from the parameter store on every run, because a widget rendered on another page gets a new identity in Streamlit and the stale value under the shared key was being dropped (fmax and max steps fell back to their minimum, the task showed no selection).
+- Jobs page: the status counters are rendered inside the live fragment, so they update when a job finishes instead of waiting for a manual reload.
+- New screenshots (layered perovskite relaxation) and `docs/wiki.md`, the source of the CMN wiki page.
+
 ## 0.3.0 — 2026-12-14
 
 Inspired by agentic desktop tools for computational chemistry, this release makes the app a workspace rather than a form: calculations become saved jobs that run in the background, structures and trajectories get a real 3D viewer, and an assistant can read and operate the workspace.
