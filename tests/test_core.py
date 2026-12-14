@@ -183,3 +183,27 @@ def test_generated_script_runs(tmp_path, mode):
                           timeout=300, env=env, encoding="utf-8")
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "Done in" in proc.stdout
+
+
+# ── Model loaders (cleanup round) ──────────────────────────────────────────
+
+
+@pytest.mark.parametrize("loader,needle", [
+    ("mace_mp", "mace_mp("),
+    ("mace_off", "mace_off(model='medium'"),
+    ("path", "MACECalculator(model_paths="),
+])
+def test_generated_script_loaders(loader, needle):
+    model = r"C:\models\my.model" if loader == "path" else "medium"
+    code = C.generate_script("s.vasp", model, "auto", "float32", "optimization", dispersion=True, loader=loader)
+    compile(code, "run.py", "exec")
+    assert needle in code
+    assert ("TorchDFTD3Calculator" in code) == (loader == "path")  # mace_mp handles D3 itself
+    batch = C.generate_batch_script("*.vasp", model, "cpu", "float64", loader=loader)
+    compile(batch, "run_batch.py", "exec")
+    assert needle in batch
+
+
+def test_model_catalogue_has_loaders():
+    assert {m["loader"] for m in config.MACE_MODELS.values()} == {"mace_mp", "mace_off", "path"}
+    assert config.MACE_MODELS["custom"]["loader"] == "path"

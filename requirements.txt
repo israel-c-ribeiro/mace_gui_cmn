@@ -2,6 +2,8 @@
 # mace-torch >= 0.3.10 is needed for the MPA-0 and OMAT-0 foundation models.
 mace-torch>=0.3.10
 torch>=2.1
+# D3 dispersion correction (the "Add D3 dispersion" toggle and generated scripts)
+torch-dftd>=0.4
 ase>=3.23
 streamlit>=1.49
 plotly>=5.17

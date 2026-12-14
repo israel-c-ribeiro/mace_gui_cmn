@@ -40,9 +40,8 @@ def _loaders() -> None:
                                          f"📋 {t('struct.tab.paste')}"])
 
     with tab_up:
-        up = st.file_uploader(
-            t("struct.upload.label"), type=config.SUPPORTED_EXTENSIONS, help=t("struct.upload.help"),
-        )
+        # type=None: Streamlit's extension filter would reject bare POSCAR / CONTCAR files.
+        up = st.file_uploader(t("struct.upload.label"), type=None, help=t("struct.upload.help"))
         st.caption(t("struct.upload.hint"))
         if up is not None:
             marker = (up.name, up.size)

@@ -130,6 +130,21 @@ def resolved_model_id() -> str:
     return config.MACE_MODELS[cfg["model_key"]]["mace_id"]
 
 
+def model_loader() -> str:
+    """Return the loader kind for the selected model: mace_mp, mace_off or path."""
+    cfg = model_cfg()
+    return config.MACE_MODELS.get(cfg["model_key"], {}).get("loader", "mace_mp")
+
+
+def calc_signature() -> tuple:
+    """Signature of the calculator described by the current settings."""
+    from modules.calculator import detect_device
+
+    cfg = model_cfg()
+    device = detect_device() if cfg["device"] == "auto" else cfg["device"]
+    return (resolved_model_id(), model_loader(), device, cfg["dtype"], bool(cfg["dispersion"]))
+
+
 def calc_ready() -> bool:
     return st.session_state["calc_signature"] is not None
 

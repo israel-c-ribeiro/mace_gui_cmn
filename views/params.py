@@ -66,6 +66,8 @@ def task_params(p: dict[str, Any], mode: str) -> None:
             bind(st.number_input, p, "friction", _k("friction"), cast=float,
                  label=t("run.md.friction"), min_value=0.0, step=0.005, format="%.4f",
                  disabled=(p["ensemble"] != "NVT-Langevin"), help=t("run.md.friction.help"))
+            bind(st.number_input, p, "md_log_interval", _k("md_log_interval"), cast=int,
+                 label=t("run.md.log_interval"), min_value=1, step=1, help=t("run.md.log_interval.help"))
 
     elif mode == "eos":
         c1, c2, c3 = st.columns(3)

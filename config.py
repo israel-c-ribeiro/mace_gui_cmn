@@ -23,10 +23,13 @@ EXPORT_FORMATS: dict[str, tuple[str, str]] = {
 }
 
 # ── MACE model catalogue ───────────────────────────────────────────────────
-# key → metadata. ``mace_id`` is the string accepted by ``mace_mp(model=…)``.
+# key → metadata. ``mace_id`` is the string accepted by the loader; ``loader``
+# is ``mace_mp`` (Materials Project foundation models), ``mace_off`` (MACE-OFF
+# organic models) or ``path`` (any ``.model`` file, loaded with MACECalculator).
 MACE_MODELS: dict[str, dict[str, str]] = {
     "medium": {
         "mace_id": "medium",
+        "loader": "mace_mp",
         "family": "MACE-MP-0",
         "size": "~350 MB",
         "tag": "recommended",
@@ -34,6 +37,7 @@ MACE_MODELS: dict[str, dict[str, str]] = {
     },
     "small": {
         "mace_id": "small",
+        "loader": "mace_mp",
         "family": "MACE-MP-0",
         "size": "~50 MB",
         "tag": "fast",
@@ -41,6 +45,7 @@ MACE_MODELS: dict[str, dict[str, str]] = {
     },
     "large": {
         "mace_id": "large",
+        "loader": "mace_mp",
         "family": "MACE-MP-0",
         "size": "~1 GB",
         "tag": "accurate",
@@ -48,6 +53,7 @@ MACE_MODELS: dict[str, dict[str, str]] = {
     },
     "medium-mpa-0": {
         "mace_id": "medium-mpa-0",
+        "loader": "mace_mp",
         "family": "MACE-MPA-0",
         "size": "~500 MB",
         "tag": "improved",
@@ -55,13 +61,23 @@ MACE_MODELS: dict[str, dict[str, str]] = {
     },
     "medium-omat-0": {
         "mace_id": "medium-omat-0",
+        "loader": "mace_mp",
         "family": "MACE-OMAT-0",
         "size": "~500 MB",
         "tag": "omat",
         "train": "OMat24",
     },
+    "mace-off-medium": {
+        "mace_id": "medium",
+        "loader": "mace_off",
+        "family": "MACE-OFF23",
+        "size": "~150 MB",
+        "tag": "organic",
+        "train": "SPICE (organic molecules)",
+    },
     "custom": {
         "mace_id": "",
+        "loader": "path",
         "family": "Custom",
         "size": "—",
         "tag": "custom",

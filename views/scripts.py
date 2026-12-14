@@ -92,10 +92,16 @@ def render() -> None:
         _slurm_form(s)
 
     # ── Generate ────────────────────────────────────────────────────────
+    # The bundled structure is written in the format implied by the file name;
+    # unknown extensions fall back to extxyz, and the script must read that name.
+    fmt = infer_format(fname)
+    if atoms is not None and fmt is None:
+        fmt, fname = "extxyz", f"{Path(fname).stem or 'structure'}.extxyz"
     model_id = state.resolved_model_id() or "medium"
+    loader = state.model_loader()
     py = generate_script(
         structure_filename=fname, model=model_id, device=cfg["device"], dtype=cfg["dtype"], mode=mode,
-        dispersion=bool(cfg["dispersion"]), params=p,
+        dispersion=bool(cfg["dispersion"]), params=p, loader=loader,
     )
     slurm = generate_slurm(**{k: s[k] for k in config.DEFAULT_SLURM}, script_name="run_mace.py")
     readme = generate_readme(
@@ -117,11 +123,9 @@ def render() -> None:
     bundle: dict[str, bytes | str] = {"run_mace.py": py, "submit.slurm": slurm, "README.md": readme}
     struct_note = ""
     if atoms is not None:
-        fmt = infer_format(fname) or "extxyz"
-        out_name = fname if infer_format(fname) else f"{Path(fname).stem}.extxyz"
         try:
-            bundle[out_name] = export_structure(atoms, fmt)
-            struct_note = t("scripts.bundle.with_structure", filename=out_name)
+            bundle[fname] = export_structure(atoms, fmt or "extxyz")
+            struct_note = t("scripts.bundle.with_structure", filename=fname)
         except Exception as exc:
             st.warning(t("common.error_export", error=exc))
 

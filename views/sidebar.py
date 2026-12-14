@@ -77,8 +77,10 @@ def render() -> None:
         if cfg["model_key"] == "custom":
             bind(st.text_input, cfg, "custom_path", "cfg_custom_path",
                  label=t("sb.model.custom_path"), placeholder=t("sb.model.custom_placeholder"))
+        is_off = state.model_loader() == "mace_off"
         bind(st.toggle, cfg, "dispersion", "cfg_dispersion", cast=bool,
-             label=t("sb.model.dispersion"), help=t("sb.model.dispersion_help"))
+             label=t("sb.model.dispersion"), disabled=is_off,
+             help=t("sb.model.dispersion_off") if is_off else t("sb.model.dispersion_help"))
 
         # ── Compute ─────────────────────────────────────────────────────
         st.markdown(f"**{t('sb.compute.title')}**")
@@ -94,8 +96,7 @@ def render() -> None:
 
         # ── Load calculator ─────────────────────────────────────────────
         model_id = state.resolved_model_id()
-        device = detected if cfg["device"] == "auto" else cfg["device"]
-        signature = (model_id, device, cfg["dtype"], bool(cfg["dispersion"]))
+        signature = state.calc_signature()
 
         if not is_mace_available():
             st.markdown(ui.pill(t("sb.status.nomace"), "bad"), unsafe_allow_html=True)
@@ -121,7 +122,7 @@ def render() -> None:
 
             sig = st.session_state["calc_signature"]
             if sig is not None:
-                m, d, p, _ = sig
+                m, _, d, p, _ = sig
                 st.markdown(
                     ui.pill(t("sb.status.ready", model=Path(m).name or m, device=d, dtype=p), "ok"),
                     unsafe_allow_html=True,

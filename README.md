@@ -35,8 +35,8 @@ Running a [MACE](https://github.com/ACEsuit/mace) foundation model through [ASE]
 
 | | |
 |---|---|
-| **Structure** | Upload POSCAR/CONTCAR, CIF, XYZ, Extended XYZ, `.traj` · paste text · 9 built-in examples (Si, Cu, Fe, NaCl, graphene, MoS₂, Pt(111), H₂O, benzene) · supercell, freeze bottom layers, add vacuum · 3D viewer with bonds, cell and fixed atoms |
-| **Models** | MACE-MP-0 (small / medium / large), MACE-MPA-0, MACE-OMAT-0 or your own `.model` · optional D3 dispersion · CPU / GPU · float32 / float64 |
+| **Structure** | Upload POSCAR/CONTCAR (with or without extension), CIF, XYZ, Extended XYZ, `.traj` · paste text · 9 built-in examples (Si, Cu, Fe, NaCl, graphene, MoS₂, Pt(111), H₂O, benzene) · supercell, freeze bottom layers, add vacuum · 3D viewer with bonds, cell and fixed atoms |
+| **Models** | MACE-MP-0 (small / medium / large), MACE-MPA-0, MACE-OMAT-0, MACE-OFF23 (organic molecules) or your own `.model` · optional D3 dispersion (`torch-dftd`) · CPU / GPU · float32 / float64 |
 | **Run** | Single point (energy, forces, stress) · relaxation (FIRE / BFGS / LBFGS, optional cell and pressure) · molecular dynamics (NVT Langevin / NVE) · **equation of state** (V₀, E₀, B₀) · live progress, interactive charts, CSV and structure downloads |
 | **Batch** | Two-step relax & rank of many candidates or a multi-frame `.traj` · export a standalone `run_batch.py` |
 | **Script Studio** | Live preview of `run_mace.py`, `submit.slurm` and `README.md` · SLURM presets, conda / venv / module environments · **one-click zip bundle** with the structure included |

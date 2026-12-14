@@ -54,6 +54,7 @@ def _script_preview(p: dict[str, Any]) -> None:
             mode=p["mode"],
             dispersion=bool(cfg["dispersion"]),
             params=p,
+            loader=state.model_loader(),
         )
         st.code(code, language="python", line_numbers=True)
         if st.button(f"🚀 {t('run.export_btn')}", key="run_export_script"):

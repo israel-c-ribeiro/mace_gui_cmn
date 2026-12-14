@@ -21,9 +21,8 @@ def render() -> None:
     ui.page_header(t("batch.title"), t("batch.subtitle"), "🏁")
     st.caption(t("batch.pipeline"))
 
-    files = st.file_uploader(
-        t("batch.upload"), type=config.SUPPORTED_EXTENSIONS, accept_multiple_files=True, key="batch_uploader",
-    )
+    # type=None so that extension-less POSCAR / CONTCAR files are accepted.
+    files = st.file_uploader(t("batch.upload"), type=None, accept_multiple_files=True, key="batch_uploader")
 
     with st.container(border=True):
         c1, c2, c3 = st.columns(3)
@@ -113,7 +112,7 @@ def render() -> None:
     code = generate_batch_script(
         pattern=pattern, model=state.resolved_model_id() or "medium", device=cfg["device"], dtype=cfg["dtype"],
         dispersion=bool(cfg["dispersion"]), optimizer=optimizer, fmax_coarse=fmax_coarse, fmax_fine=fmax_fine,
-        relax_cell=relax_cell, pressure_gpa=pressure,
+        relax_cell=relax_cell, pressure_gpa=pressure, loader=state.model_loader(),
     )
     with st.expander("run_batch.py", expanded=False):
         st.code(code, language="python", line_numbers=True)

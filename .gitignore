@@ -37,6 +37,7 @@ Thumbs.db
 # Local, non-distributed material
 *.pptx
 _local/
+presentation/
 
 # Simulation outputs (from generated scripts)
 convergence.csv

@@ -103,3 +103,11 @@ def test_theme_toggle():
     next(b for b in at.button if b.label in ("☀️", "🌙")).click().run()
     assert_clean(at)
     assert at.session_state["theme"] == "light"
+
+
+def test_script_bundle_filename_matches_script():
+    """A structure name with an unknown extension is bundled as .extxyz and read as such."""
+    at = make("scripts", atoms=build_example("cu_fcc"), structure_filename="cu.dat", structure_type="bulk").run()
+    assert_clean(at)
+    assert any('read("cu.extxyz")' in c.value for c in at.code)
+    assert any("cu.extxyz" in c.value for c in at.caption)
