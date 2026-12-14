@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,10 @@ from modules.structure import build_example  # noqa: E402
 
 AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
 HARNESS = str(Path(__file__).with_name("_page_harness.py"))
-PAGES = ["home", "structure", "run", "batch", "scripts", "about"]
+PAGES = ["home", "structure", "run", "batch", "jobs", "scripts", "assistant", "about"]
+
+# Pages read the workspace; keep the tests away from the user's real one.
+os.environ["CMN_MACE_WORKSPACE"] = tempfile.mkdtemp(prefix="cmn_ws_ui_")
 
 
 def make(page: str, lang: str = "en", theme: str = "dark", **session):

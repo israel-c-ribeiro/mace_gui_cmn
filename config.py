@@ -6,7 +6,7 @@ from __future__ import annotations
 
 APP_NAME = "CMN-MACE Studio"
 APP_TAGLINE = "Machine Learning Potentials for Materials Discovery"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 APP_REPO = "https://github.com/israel-c-ribeiro/mace_gui_cmn"
 LAB_NAME = "CMN · UMONS"
 LAB_URL = "http://cmn.umons.ac.be"
@@ -162,9 +162,14 @@ DEFAULT_SLURM: dict = {
     "email": "",
 }
 
+# ── Workspace (persistent jobs) ────────────────────────────────────────────
+# Overridden by the CMN_MACE_WORKSPACE environment variable.
+DEFAULT_WORKSPACE: str = "~/CMN-MACE-Studio"
+MAX_TRAJECTORY_FRAMES: int = 300       # frames kept per job for the 3D player
+
 # ── Structure heuristics ───────────────────────────────────────────────────
 VACUUM_THRESHOLD: float = 8.0          # Å — slab detection
-MAX_ATOMS_FOR_BONDS: int = 500         # 3D viewer bond drawing limit
+MAX_ATOMS_VIEWER: int = 20000          # soft limit for the 3D viewer
 MAX_ATOMS_LIVE_RUN: int = 2000         # soft warning for in-browser runs
 
 # ── UI ─────────────────────────────────────────────────────────────────────

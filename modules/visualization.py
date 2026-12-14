@@ -1,5 +1,6 @@
 """
-Plotly visualisation helpers — theme aware (dark/light via :mod:`modules.ui`).
+Plotly chart helpers — theme aware (dark/light via :mod:`modules.ui`).
+The 3D structure viewer lives in :mod:`modules.viewer3d`.
 """
 
 from __future__ import annotations
@@ -9,11 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from ase import Atoms
-from ase.data import covalent_radii
-from ase.data.colors import jmol_colors
 
-import config
 from modules import ui
 
 
@@ -164,104 +161,6 @@ def plot_forces_hist(forces: list[list[float]]) -> go.Figure:
         title=dict(text="Force magnitude distribution", x=0),
         xaxis=_axis("|F| (eV/Å)"),
         yaxis=_axis("Atoms"),
-        showlegend=False,
-    )
-    return fig
-
-
-# ---------------------------------------------------------------------------
-# 3D structure viewer
-# ---------------------------------------------------------------------------
-
-
-def _cell_edge_trace(cell: np.ndarray, color: str) -> go.Scatter3d | None:
-    if np.allclose(cell, 0.0):
-        return None
-    a, b, c = cell[0], cell[1], cell[2]
-    o = np.zeros(3)
-    corners = {"000": o, "100": a, "010": b, "001": c, "110": a + b,
-               "101": a + c, "011": b + c, "111": a + b + c}
-    edges = [("000", "100"), ("000", "010"), ("000", "001"), ("100", "110"), ("100", "101"),
-             ("010", "110"), ("010", "011"), ("001", "101"), ("001", "011"),
-             ("110", "111"), ("101", "111"), ("011", "111")]
-    xs: list = []
-    ys: list = []
-    zs: list = []
-    for p, q in edges:
-        for pt in (corners[p], corners[q]):
-            xs.append(float(pt[0])); ys.append(float(pt[1])); zs.append(float(pt[2]))
-        xs.append(None); ys.append(None); zs.append(None)
-    return go.Scatter3d(x=xs, y=ys, z=zs, mode="lines", line=dict(color=color, width=2.5),
-                        name="Unit cell", hoverinfo="skip", showlegend=False)
-
-
-def _bond_trace(atoms: Atoms, color: str) -> go.Scatter3d | None:
-    if len(atoms) > config.MAX_ATOMS_FOR_BONDS:
-        return None
-    try:
-        from ase.neighborlist import natural_cutoffs, neighbor_list
-
-        cutoffs = np.asarray(natural_cutoffs(atoms, mult=1.15), dtype=float)
-        i_idx, j_idx, d_vec = neighbor_list("ijD", atoms, cutoff=cutoffs)
-    except Exception:
-        return None
-
-    pos = atoms.get_positions()
-    xs: list = []
-    ys: list = []
-    zs: list = []
-    for i, j, d in zip(i_idx, j_idx, d_vec):
-        if i >= j:
-            continue
-        p0, p1 = pos[i], pos[i] + d
-        xs.extend([float(p0[0]), float(p1[0]), None])
-        ys.extend([float(p0[1]), float(p1[1]), None])
-        zs.extend([float(p0[2]), float(p1[2]), None])
-    if not xs:
-        return None
-    return go.Scatter3d(x=xs, y=ys, z=zs, mode="lines", line=dict(color=color, width=5),
-                        name="Bonds", hoverinfo="skip", showlegend=False)
-
-
-def plot_structure_3d(atoms: Atoms, height: int = 460) -> go.Figure:
-    """Interactive 3D view (JMOL colours, bonds, unit cell, fixed atoms highlighted)."""
-    c = ui.chart_colors()
-    pos = atoms.get_positions()
-    numbers = atoms.get_atomic_numbers()
-    symbols = atoms.get_chemical_symbols()
-
-    fixed: set[int] = set()
-    for con in atoms.constraints:
-        idx = getattr(con, "index", None)
-        if idx is not None:
-            fixed.update(int(i) for i in idx)
-
-    colors = ["rgb({:d},{:d},{:d})".format(*(255 * jmol_colors[z]).astype(int)) for z in numbers]
-    sizes = [max(6.0, 16.0 * float(covalent_radii[z])) for z in numbers]
-    hover = [f"{s}{i} · ({p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f}) Å" + (" · fixed" if i in fixed else "")
-             for i, (s, p) in enumerate(zip(symbols, pos))]
-    outline = [c["primary"] if i in fixed else c["cell"] for i in range(len(atoms))]
-
-    fig = go.Figure()
-    bt = _bond_trace(atoms, c["bond"])
-    if bt is not None:
-        fig.add_trace(bt)
-    fig.add_trace(go.Scatter3d(
-        x=pos[:, 0], y=pos[:, 1], z=pos[:, 2], mode="markers",
-        marker=dict(size=sizes, color=colors, line=dict(color=outline, width=1.5)),
-        text=hover, hoverinfo="text", name="Atoms", showlegend=False,
-    ))
-    ct = _cell_edge_trace(np.asarray(atoms.get_cell()), c["cell"])
-    if ct is not None:
-        fig.add_trace(ct)
-
-    axis_cfg = dict(showbackground=False, showgrid=False, zeroline=False, showticklabels=False, title="")
-    layout = ui.plotly_layout(height)
-    layout["margin"] = dict(l=0, r=0, t=0, b=0)
-    fig.update_layout(
-        **layout,
-        scene=dict(xaxis=axis_cfg, yaxis=axis_cfg, zaxis=axis_cfg, aspectmode="data",
-                   bgcolor="rgba(0,0,0,0)"),
         showlegend=False,
     )
     return fig

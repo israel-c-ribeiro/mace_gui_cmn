@@ -12,7 +12,7 @@ import streamlit as st
 import config
 from modules import state, ui
 from modules.i18n import t
-from views import about, batch, home, nav, run, scripts, sidebar, structure
+from views import about, assistant, batch, home, jobs, nav, run, scripts, sidebar, structure
 
 # ── Page configuration ─────────────────────────────────────────────────────
 st.set_page_config(
@@ -39,7 +39,10 @@ PAGES = {
                          url_path="structure"),
     "run": st.Page(run.render, title=t("nav.run"), icon=":material/play_circle:", url_path="run"),
     "batch": st.Page(batch.render, title=t("nav.batch"), icon=":material/stacks:", url_path="batch"),
+    "jobs": st.Page(jobs.render, title=t("nav.jobs"), icon=":material/folder_open:", url_path="jobs"),
     "scripts": st.Page(scripts.render, title=t("nav.scripts"), icon=":material/terminal:", url_path="scripts"),
+    "assistant": st.Page(assistant.render, title=t("nav.assistant"), icon=":material/smart_toy:",
+                         url_path="assistant"),
     "about": st.Page(about.render, title=t("nav.about"), icon=":material/help:", url_path="about"),
 }
 nav.register(PAGES)

@@ -1,4 +1,4 @@
-<h1 align="center">CMN-MACE Studio <sub><code>v0.2</code></sub></h1>
+<h1 align="center">CMN-MACE Studio <sub><code>v0.3</code></sub></h1>
 <p align="center">
   <b>Machine-learning potentials, ready in minutes.</b><br>
   Load a structure · pick a MACE model · run in the browser <i>or</i> export a ready-to-submit HPC bundle.<br>
@@ -35,10 +35,13 @@ Running a [MACE](https://github.com/ACEsuit/mace) foundation model through [ASE]
 
 | | |
 |---|---|
-| **Structure** | Upload POSCAR/CONTCAR (with or without extension), CIF, XYZ, Extended XYZ, `.traj` · paste text · 9 built-in examples (Si, Cu, Fe, NaCl, graphene, MoS₂, Pt(111), H₂O, benzene) · supercell, freeze bottom layers, add vacuum · 3D viewer with bonds, cell and fixed atoms |
+| **Structure** | Upload POSCAR/CONTCAR (with or without extension), CIF, XYZ, Extended XYZ, `.traj` · paste text · 9 built-in examples (Si, Cu, Fe, NaCl, graphene, MoS₂, Pt(111), H₂O, benzene) · supercell, freeze bottom layers, add vacuum |
+| **3D viewer** | WebGL viewer (3Dmol.js): ball-and-stick / space-filling / sticks, bonds, unit cell, fixed atoms highlighted, hover coordinates, click two atoms for a distance or three for an angle, view-only supercells, PNG export, and **playback of relaxation and MD trajectories** |
 | **Models** | MACE-MP-0 (small / medium / large), MACE-MPA-0, MACE-OMAT-0, MACE-OFF23 (organic molecules) or your own `.model` · optional D3 dispersion (`torch-dftd`) · CPU / GPU · float32 / float64 |
 | **Run** | Single point (energy, forces, stress) · relaxation (FIRE / BFGS / LBFGS, optional cell and pressure) · molecular dynamics (NVT Langevin / NVE) · **equation of state** (V₀, E₀, B₀) · live progress, interactive charts, CSV and structure downloads |
-| **Batch** | Two-step relax & rank of many candidates or a multi-frame `.traj` · export a standalone `run_batch.py` |
+| **Jobs** | Every run is a **background job saved in a workspace folder** (inputs, parameters, log, results, final structure, trajectory). Follow it live, cancel it, reload the page meanwhile, reopen results later, reuse the final structure, download the folder as a zip |
+| **Batch** | Two-step relax & rank of many candidates or a multi-frame `.traj`, also as a background job · export a standalone `run_batch.py` |
+| **Assistant** | Chat with **Claude** about the loaded structure, parameters, jobs and results. It can act through tools (change parameters or model, load examples, edit the structure, submit jobs, read jobs, generate scripts) and every action is shown as a card. Needs your own Claude API credentials |
 | **Script Studio** | Live preview of `run_mace.py`, `submit.slurm` and `README.md` · SLURM presets, conda / venv / module environments · **one-click zip bundle** with the structure included |
 | **Interface** | Dark by default, light on one click · English · Français · Português · one-click recipes · workspace status · recent runs |
 
@@ -77,6 +80,21 @@ pip install --force-reinstall torch --index-url https://download.pytorch.org/whl
 
 The sidebar shows the detected device; choose `float32` for speed on GPU.
 </details>
+
+## Workspace and jobs
+
+Calculations started from the Run and Batch pages run on a background worker inside the Streamlit process and are written to
+
+```
+~/CMN-MACE-Studio/jobs/<timestamp>_<mode>_<formula>/
+    job.json  input.extxyz  log.txt  result.json  final.extxyz  trajectory.extxyz
+```
+
+Set `CMN_MACE_WORKSPACE=/some/path` to use another location (for example a shared group folder). Jobs survive page reloads; a job that was running when the server stopped is shown as *interrupted*.
+
+## Assistant (Claude API)
+
+The Assistant page needs the `anthropic` package (in `requirements.txt`) and credentials, resolved in this order: a key pasted in the page (kept in the browser session only), `ANTHROPIC_API_KEY` in `.streamlit/secrets.toml` (git-ignored), the `ANTHROPIC_API_KEY` environment variable, or a sign-in made with `ant auth login`. The app never writes the key to disk. With each message the assistant receives a short summary of the loaded structure, the model settings, the parameters and recent jobs; it does not receive your files. Requests to Claude Opus / Sonnet use the server-side refusal fallback, so a declined request is retried on a fallback model inside the same call.
 
 ## Launch
 
@@ -119,11 +137,14 @@ mace_gui_cmn/
 │   ├── ui.py              # palettes, CSS, components, chart theme
 │   ├── state.py           # session state shared by all pages
 │   ├── structure.py       # load / classify / edit / export / examples
-│   ├── calculator.py      # cached MACE calculator, device detection
+│   ├── calculator.py      # cached MACE calculator (MP, OFF, custom), device detection
 │   ├── simulation.py      # single point · relaxation · MD · EOS
 │   ├── batch.py           # relax & rank
+│   ├── jobs.py            # persistent workspace + background job worker
+│   ├── viewer3d.py        # 3Dmol.js viewer with trajectory playback
+│   ├── assistant.py       # Claude-powered assistant: tools, context, chat loop
 │   ├── codegen.py         # run_mace.py · run_batch.py · submit.slurm · README · zip
-│   └── visualization.py   # charts and 3D viewer
+│   └── visualization.py   # Plotly charts
 ├── views/                 # one module per page, sidebar, shared widgets
 ├── tests/                 # pytest suite (EMT stands in for MACE)
 └── docs/                  # screenshots
@@ -136,11 +157,13 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The suite runs every simulation mode with ASE's EMT calculator in place of MACE, executes the generated scripts, and renders every page in all languages and both themes. GitHub Actions runs it on Linux and Windows.
+The suite runs every simulation mode with ASE's EMT calculator in place of MACE, executes the generated scripts, runs real background jobs in a temporary workspace (including cancellation), exercises the assistant's tools without calling the API, and renders every page in all languages and both themes. GitHub Actions runs it on Linux and Windows.
 
 ## Notes
 
 - Theme and language are stored in the URL (`?lang=fr&theme=light`), so bookmarks keep them.
+- The 3D viewer loads 3Dmol.js from its CDN and the theme loads fonts from Google Fonts, so the browser needs internet access for those; calculations themselves run locally.
+- Jobs run one at a time on a single worker thread, which keeps a shared calculator safe. Queue several and they run in order.
 - The theme switch uses Streamlit's process-wide setting. That suits the intended use, where each researcher runs the app on their own machine. On a single shared server, everyone sees the theme chosen last.
 
 ## Citation

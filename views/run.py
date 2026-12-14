@@ -1,28 +1,20 @@
-"""Run — configure a task once, run it in the browser, inspect results, export."""
+"""Run — configure a task once, submit it as a background job, follow it live, inspect results."""
 
 from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 
 import config
-from modules import state, ui
-from modules.calculator import detect_device, get_calculator, is_mace_available
+from modules import jobs, state, ui, viewer3d
+from modules.calculator import get_calculator, is_mace_available
 from modules.codegen import generate_script
 from modules.i18n import t
-from modules.simulation import run_eos, run_md, run_optimization, run_single_point
 from modules.structure import export_structure
-from modules.visualization import (
-    plot_energy_vs_step,
-    plot_eos,
-    plot_forces_hist,
-    plot_md_trajectory,
-    plot_structure_3d,
-)
-from views import nav
+from modules.visualization import plot_energy_vs_step, plot_eos, plot_forces_hist, plot_md_trajectory
+from views import jobmon, nav
 from views.params import task_params, task_selector
 
 _SANITY = pd.DataFrame(
@@ -61,70 +53,43 @@ def _script_preview(p: dict[str, Any]) -> None:
             nav.go("scripts")
 
 
-# ── Runners ────────────────────────────────────────────────────────────────
-
-
-def _run_single_point(atoms, calc) -> None:
-    with st.spinner(t("run.running")):
-        res = run_single_point(atoms, calc)
-    state.set_result("single_point", res)
-    state.log_run("single_point", atoms.get_chemical_formula(), len(atoms), f"E = {res['energy']:.4f} eV")
-
-
-def _run_optimization(atoms, calc, p) -> None:
-    live = st.empty()
-    prog = st.progress(0, text=t("run.running"))
-
-    def cb(e: dict[str, Any]) -> None:
-        live.markdown(
-            f"<code>{t('run.live', step=e['step'], energy=e['energy'], fmax=e['max_force'])}</code>",
-            unsafe_allow_html=True,
-        )
-        prog.progress(min(0.99, e["step"] / max(1, p["max_steps"])), text=t("run.running"))
-
-    relaxed, history = run_optimization(
-        atoms, calc, optimizer=p["optimizer"], fmax=p["fmax"], max_steps=p["max_steps"],
-        relax_cell=p["relax_cell"], pressure_gpa=p["pressure_gpa"], step_callback=cb,
-    )
-    live.empty()
-    prog.empty()
-    state.set_result("optimization", {"history": history, "atoms": relaxed, "fmax": p["fmax"]})
-    final = history[-1]
-    state.log_run("optimization", atoms.get_chemical_formula(), len(atoms),
-                  f"E = {final['energy']:.4f} eV · {len(history) - 1} {t('common.steps')}")
-
-
-def _run_md(atoms, calc, p) -> None:
-    prog = st.progress(0, text=t("run.running"))
-
-    def cb(e: dict[str, Any]) -> None:
-        frac = min(e["step"] / max(1, p["n_steps"]), 1.0)
-        prog.progress(frac, text=t("run.live.md", step=e["step"], total=p["n_steps"], temp=e["temperature_k"]))
-
-    final_atoms, history = run_md(
-        atoms, calc, ensemble=p["ensemble"], temperature_k=p["temperature_k"], timestep_fs=p["timestep_fs"],
-        n_steps=p["n_steps"], friction=p["friction"], log_interval=p.get("md_log_interval", 1), step_callback=cb,
-    )
-    prog.empty()
-    state.set_result("md", {"history": history, "atoms": final_atoms})
-    state.log_run("md", atoms.get_chemical_formula(), len(atoms),
-                  f"T = {history[-1]['temperature_k']:.0f} K · {history[-1]['time_fs']:.0f} fs")
-
-
-def _run_eos(atoms, calc, p) -> None:
-    prog = st.progress(0, text=t("run.running"))
-
-    def cb(i: int, n: int, vol: float) -> None:
-        prog.progress(i / n, text=t("run.live.eos", i=i, n=n, vol=vol))
-
-    res = run_eos(atoms, calc, strain=p["eos_strain"], n_points=p["eos_points"], eos=p["eos_type"], point_callback=cb)
-    prog.empty()
-    state.set_result("eos", res)
-    head = f"B₀ = {res['b0_gpa']:.1f} GPa" if res["b0_gpa"] is not None else "fit failed"
-    state.log_run("eos", atoms.get_chemical_formula(), len(atoms), head)
+def _submit(atoms, mode: str, p: dict[str, Any]) -> None:
+    calc = _active_calculator()
+    if calc is None:
+        return
+    try:
+        jid = jobs.submit(atoms, mode, p, calc, model=jobmon.model_description(),
+                          structure_filename=st.session_state["structure_filename"])
+    except Exception as exc:
+        st.error(t("run.failed", error=exc))
+        return
+    st.session_state["active_job"] = jid
+    st.toast(t("run.submitted", id=jid), icon="🚀")
+    st.rerun()
 
 
 # ── Result panels ──────────────────────────────────────────────────────────
+
+
+def _job_footer(res: dict[str, Any]) -> None:
+    jid = res.get("job_id")
+    if not jid:
+        return
+    c1, c2 = st.columns([4, 1])
+    c1.caption(f"{t('run.job_folder')}: `{jobs.job_dir(jid)}`")
+    if c2.button(f"🗂️ {t('run.open_jobs')}", key=f"openjobs_{jid}", width="stretch"):
+        nav.go("jobs")
+
+
+def _trajectory(res: dict[str, Any], height: int = 420) -> None:
+    frames = res.get("frames") or []
+    info = jobs.load_trajectory_info(res["job_id"]) if res.get("job_id") else {}
+    if frames:
+        n_rec = info.get("n_recorded", len(frames))
+        st.caption(t("run.trajectory", n=len(frames), total=n_rec))
+        viewer3d.show(frames, height=height, energies=info.get("energies"), steps=info.get("steps"))
+    elif res.get("atoms") is not None:
+        viewer3d.show(res["atoms"], height=height)
 
 
 def _show_single_point(res: dict[str, Any]) -> None:
@@ -158,6 +123,7 @@ def _show_single_point(res: dict[str, Any]) -> None:
             df = pd.DataFrame(res["forces"], columns=["Fx (eV/Å)", "Fy (eV/Å)", "Fz (eV/Å)"])
             df.index.name = "Atom"
             st.dataframe(df.style.format("{:.6f}"), width="stretch", height=320)
+    _job_footer(res)
 
 
 def _show_optimization(res: dict[str, Any]) -> None:
@@ -177,11 +143,11 @@ def _show_optimization(res: dict[str, Any]) -> None:
         (t("run.opt.steps"), n_steps),
     ])
 
-    c1, c2 = st.columns([1.4, 1])
+    c1, c2 = st.columns([1, 1.15])
     with c1:
         st.plotly_chart(plot_energy_vs_step(history, fmax), width="stretch", config={"displaylogo": False})
     with c2:
-        st.plotly_chart(plot_structure_3d(relaxed, height=400), width="stretch", config={"displaylogo": False})
+        _trajectory(res, height=360)
 
     d1, d2, d3 = st.columns([1, 1, 2])
     with d1:
@@ -192,12 +158,16 @@ def _show_optimization(res: dict[str, Any]) -> None:
                                label_visibility="collapsed", key="opt_fmt")
     with d3:
         fmt, _ = config.EXPORT_FORMATS[fmt_key]
-        fname = f"relaxed.{fmt_key if fmt_key != 'vasp' else 'vasp'}"
-        try:
-            st.download_button(f"⬇ {t('run.opt.download_struct')} · {fname}", data=export_structure(relaxed, fmt),
-                               file_name=fname, mime="text/plain", width="stretch")
-        except Exception as exc:
-            st.error(t("common.error_export", error=exc))
+        fname = f"relaxed.{fmt_key}"
+        if relaxed is None:
+            st.caption("—")
+        else:
+            try:
+                st.download_button(f"⬇ {t('run.opt.download_struct')} · {fname}", data=export_structure(relaxed, fmt),
+                                   file_name=fname, mime="text/plain", width="stretch")
+            except Exception as exc:
+                st.error(t("common.error_export", error=exc))
+    _job_footer(res)
 
 
 def _show_md(res: dict[str, Any]) -> None:
@@ -211,17 +181,23 @@ def _show_md(res: dict[str, Any]) -> None:
         (t("run.md.mean_temp"), f"{df['temperature_k'].iloc[len(df) // 2:].mean():.1f} K"),
         (t("run.md.time"), f"{last['time_fs']:.1f} fs"),
     ])
-    st.plotly_chart(plot_md_trajectory(history), width="stretch", config={"displaylogo": False})
+    c1, c2 = st.columns([1, 1.15])
+    with c1:
+        st.plotly_chart(plot_md_trajectory(history), width="stretch", config={"displaylogo": False})
+    with c2:
+        _trajectory(res, height=360)
     d1, d2, _ = st.columns([1, 1, 2])
     with d1:
         st.download_button(f"⬇ {t('run.md.download_csv')}", data=df.to_csv(index=False).encode(),
                            file_name="md_trajectory.csv", mime="text/csv", width="stretch")
     with d2:
-        try:
-            st.download_button("⬇ final.extxyz", data=export_structure(res["atoms"], "extxyz"),
-                               file_name="final.extxyz", mime="text/plain", width="stretch")
-        except Exception as exc:
-            st.error(t("common.error_export", error=exc))
+        if res.get("atoms") is not None:
+            try:
+                st.download_button("⬇ final.extxyz", data=export_structure(res["atoms"], "extxyz"),
+                                   file_name="final.extxyz", mime="text/plain", width="stretch")
+            except Exception as exc:
+                st.error(t("common.error_export", error=exc))
+    _job_footer(res)
 
 
 def _show_eos(res: dict[str, Any]) -> None:
@@ -240,6 +216,7 @@ def _show_eos(res: dict[str, Any]) -> None:
     df = pd.DataFrame({"volume_A3": res["volumes"], "energy_eV": res["energies"]})
     st.download_button(f"⬇ {t('run.eos.download_csv')}", data=df.to_csv(index=False).encode(),
                        file_name="eos_scan.csv", mime="text/csv")
+    _job_footer(res)
 
 
 _SHOW = {"single_point": _show_single_point, "optimization": _show_optimization, "md": _show_md, "eos": _show_eos}
@@ -272,26 +249,16 @@ def render() -> None:
         with b1:
             run_clicked = st.button(
                 f"▶ {t(f'run.button.{mode}')}", type="primary", width="stretch",
-                disabled=not is_mace_available(),
+                disabled=not is_mace_available(), help=t("run.button.help"),
             )
         with b2:
             if st.button(f"🚀 {t('run.export_btn')}", width="stretch"):
                 nav.go("scripts")
 
     if run_clicked:
-        calc = _active_calculator()
-        if calc is not None:
-            try:
-                if mode == "single_point":
-                    _run_single_point(atoms, calc)
-                elif mode == "optimization":
-                    _run_optimization(atoms, calc, p)
-                elif mode == "md":
-                    _run_md(atoms, calc, p)
-                elif mode == "eos":
-                    _run_eos(atoms, calc, p)
-            except Exception as exc:
-                st.error(t("run.failed", error=exc))
+        _submit(atoms, mode, p)
+
+    jobmon.follow("active_job")
 
     res = state.get_result(mode)
     if res is not None:

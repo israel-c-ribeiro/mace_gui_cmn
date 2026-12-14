@@ -6,6 +6,8 @@ torch>=2.1
 torch-dftd>=0.4
 ase>=3.23
 streamlit>=1.49
+# AI assistant page (optional at runtime: the page explains how to install it if missing)
+anthropic>=0.60
 plotly>=5.17
 pandas>=2.0
 numpy>=1.24

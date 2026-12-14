@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.0 — 2026-12-14
+
+Inspired by agentic desktop tools for computational chemistry, this release makes the app a workspace rather than a form: calculations become saved jobs that run in the background, structures and trajectories get a real 3D viewer, and an assistant can read and operate the workspace.
+
+### Workspace and jobs
+- Every run from the Run and Batch pages is a **background job** stored under `~/CMN-MACE-Studio/jobs/<id>/` (or `$CMN_MACE_WORKSPACE`) with `job.json`, `input.extxyz`, `log.txt`, `result.json`, `final.extxyz` and a subsampled `trajectory.extxyz`.
+- Jobs run one at a time on a worker thread: the interface never blocks, the page can be reloaded, and a job can be **cancelled** (partial trajectory kept).
+- New **Jobs** page: status cards with live progress, open results, reuse the final structure, read the log, inspect settings, zip the folder, delete.
+- Home lists recent jobs from the workspace instead of the session.
+- Jobs left running by a server restart are reported as *interrupted*.
+
+### 3D viewer
+- Plotly scatter replaced by a WebGL viewer built on **3Dmol.js**: ball-and-stick, space-filling, sticks or wireframe; bonds; unit cell; fixed atoms in red; hover coordinates; click two atoms for a distance and three for an angle; atom labels; PNG export.
+- **Trajectory playback** (play, step, slider, speed) for relaxation and MD results, with energy and ΔE per frame.
+- View-only supercell selector on the Structure page.
+
+### Assistant
+- New **Assistant** page: chat with Claude (Opus 5.5 by default, Sonnet or Haiku selectable, effort control) with a snapshot of the workspace in context.
+- Tools, each rendered as an action card: set parameters, set model, load example, modify structure, inspect structure, submit job, list jobs, get job, generate script (with SLURM).
+- Credentials from the page (session only), `secrets.toml`, the environment or `ant auth login`; never written by the app. Server-side refusal fallback enabled for Opus / Sonnet.
+
+### Models and fixes
+- Model catalogue gains a `loader` and **MACE-OFF23** (organic molecules); custom `.model` files load through `MACECalculator` with an optional D3 wrapper; generated scripts follow the loader.
+- `torch-dftd` added to the requirements (D3 toggle).
+- Script Studio bundle: the structure file is saved under the name the script reads.
+- Extension-less `POSCAR` / `CONTCAR` uploads accepted.
+- MD log interval exposed in the parameter form.
+- Removed a stray duplicate copy of the repository from the project root.
+
 ## 0.2.0 — 2026-09-11
 
 A full redesign focused on being practical for a research group: configure once, then **run in the browser or export the exact same setup as an HPC bundle**.

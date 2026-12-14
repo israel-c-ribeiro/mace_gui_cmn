@@ -33,6 +33,13 @@ MDEnsemble = Literal["NVT-Langevin", "NVE-VelocityVerlet"]
 _OPTIMIZERS: dict[str, type] = {"FIRE": FIRE, "BFGS": BFGS, "LBFGS": LBFGS}
 
 
+def _snapshot(atoms: Atoms) -> Atoms:
+    """Calculator-free copy of *atoms* (positions, cell, constraints) for trajectories."""
+    snap = atoms.copy()
+    snap.info = {}
+    return snap
+
+
 # ---------------------------------------------------------------------------
 # Single point
 # ---------------------------------------------------------------------------
@@ -79,8 +86,14 @@ def run_optimization(
     relax_cell: bool = False,
     pressure_gpa: float = 0.0,
     step_callback: Callable[[dict[str, Any]], None] | None = None,
+    frame_callback: Callable[[Atoms, dict[str, Any]], None] | None = None,
 ) -> tuple[Atoms, list[dict[str, Any]]]:
-    """Relax *atoms*; return (relaxed Atoms, per-step history)."""
+    """Relax *atoms*; return (relaxed Atoms, per-step history).
+
+    *step_callback* receives the scalar history entry of every step;
+    *frame_callback* additionally receives a copy of the current geometry
+    (used to build trajectories). Either may raise to abort the run.
+    """
     atoms = copy.deepcopy(atoms)
     atoms.calc = calculator
 
@@ -102,6 +115,8 @@ def run_optimization(
             "volume": float(atoms.get_volume()) if all(atoms.get_pbc()) else float("nan"),
         }
         history.append(entry)
+        if frame_callback is not None:
+            frame_callback(_snapshot(atoms), entry)
         if step_callback is not None:
             step_callback(entry)
 
@@ -128,8 +143,12 @@ def run_md(
     friction: float = 0.01,
     log_interval: int = 1,
     step_callback: Callable[[dict[str, Any]], None] | None = None,
+    frame_callback: Callable[[Atoms, dict[str, Any]], None] | None = None,
 ) -> tuple[Atoms, list[dict[str, Any]]]:
-    """Run MD; return (final Atoms, per-frame history)."""
+    """Run MD; return (final Atoms, per-frame history).
+
+    Callbacks are invoked every *log_interval* steps (see :func:`run_optimization`).
+    """
     atoms = copy.deepcopy(atoms)
     atoms.calc = calculator
 
@@ -164,6 +183,8 @@ def run_md(
             "temperature_k": float(atoms.get_temperature()),
         }
         history.append(entry)
+        if frame_callback is not None:
+            frame_callback(_snapshot(atoms), entry)
         if step_callback is not None:
             step_callback(entry)
 

@@ -19,8 +19,9 @@ def pages() -> dict[str, "st.Page"]:
 
 
 SECTIONS: list[tuple[str, list[str]]] = [
-    ("nav.section.workspace", ["home", "structure", "run", "batch"]),
-    ("nav.section.deliver", ["scripts", "about"]),
+    ("nav.section.workspace", ["home", "structure", "run", "batch", "jobs"]),
+    ("nav.section.deliver", ["scripts"]),
+    ("nav.section.assist", ["assistant", "about"]),
 ]
 
 

@@ -11,9 +11,10 @@ os.chdir(ROOT)
 import config  # noqa: E402
 from modules import state, ui  # noqa: E402
 from modules.i18n import t  # noqa: E402
-from views import about, batch, home, run, scripts, sidebar, structure  # noqa: E402
+from views import about, assistant, batch, home, jobs, run, scripts, sidebar, structure  # noqa: E402
 
-VIEWS = {"home": home, "structure": structure, "run": run, "batch": batch, "scripts": scripts, "about": about}
+VIEWS = {"home": home, "structure": structure, "run": run, "batch": batch, "jobs": jobs, "scripts": scripts,
+         "assistant": assistant, "about": about}
 
 state.init()
 ui.apply_streamlit_theme()

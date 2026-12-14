@@ -14,16 +14,17 @@ All cross-page data lives in ``st.session_state`` under a handful of keys:
     Tuple identifying the currently *loaded* calculator, or ``None``.
 ``slurm``
     Dict of SLURM resource settings.
-``runs``
-    List of dicts summarising completed runs in this session.
 ``results``
-    Dict keyed by mode with the latest results payload.
+    Dict keyed by mode with the latest results payload (loaded from a job).
+``active_job``
+    Id of the job the Run page is currently following, or ``None``.
+
+Completed runs live on disk in the workspace (see :mod:`modules.jobs`).
 """
 
 from __future__ import annotations
 
 import copy
-from datetime import datetime
 from typing import Any
 
 import streamlit as st
@@ -39,9 +40,10 @@ _DEFAULTS: dict[str, Any] = {
     "model_cfg": None,
     "calc_signature": None,
     "slurm": None,
-    "runs": [],
     "results": {},
     "batch_results": None,
+    "active_job": None,
+    "active_batch_job": None,
     "theme": None,
 }
 
@@ -149,7 +151,7 @@ def calc_ready() -> bool:
     return st.session_state["calc_signature"] is not None
 
 
-# ── Results & run history ──────────────────────────────────────────────────
+# ── Results ──────────────────────────────────────────────────
 
 
 def set_result(mode: str, payload: dict[str, Any]) -> None:
@@ -158,18 +160,3 @@ def set_result(mode: str, payload: dict[str, Any]) -> None:
 
 def get_result(mode: str) -> dict[str, Any] | None:
     return st.session_state["results"].get(mode)
-
-
-def log_run(mode: str, formula: str, n_atoms: int, headline: str) -> None:
-    """Append a run summary to the session history (most recent first)."""
-    st.session_state["runs"].insert(
-        0,
-        {
-            "time": datetime.now().strftime("%H:%M:%S"),
-            "mode": mode,
-            "formula": formula,
-            "n_atoms": n_atoms,
-            "headline": headline,
-        },
-    )
-    del st.session_state["runs"][12:]

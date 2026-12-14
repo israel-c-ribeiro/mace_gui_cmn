@@ -24,7 +24,7 @@ from modules.structure import (
     parse_structure_text,
     suggest_parameters,
 )
-from modules.visualization import plot_structure_3d
+from modules import viewer3d
 from views import nav
 
 
@@ -148,8 +148,14 @@ def render() -> None:
     col_view, col_info = st.columns([1.35, 1])
     with col_view:
         ui.section(t("struct.view"))
-        st.plotly_chart(plot_structure_3d(atoms, height=480), width="stretch", config={"displaylogo": False})
-        st.caption(t("struct.view.hint", n=config.MAX_ATOMS_FOR_BONDS))
+        v1, v2, _ = st.columns([1.3, 1, 2])
+        rep = v1.selectbox(t("struct.view.supercell"), ["1×1×1", "2×2×1", "2×2×2", "3×3×1", "3×3×3"],
+                           key="view_rep", label_visibility="collapsed")
+        show_cell = v2.toggle(t("struct.view.cell"), value=True, key="view_cell")
+        reps = tuple(int(x) for x in rep.split("×"))
+        shown = atoms.repeat(reps) if reps != (1, 1, 1) else atoms
+        viewer3d.show(shown, height=440, show_cell=show_cell)
+        st.caption(t("struct.view.hint"))
 
     with col_info:
         ui.section(t("struct.cell"))

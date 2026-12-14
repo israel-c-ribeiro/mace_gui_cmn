@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 import config
-from modules import state, ui
+from modules import jobs, state, ui
 from modules.calculator import detect_device, gpu_name, is_mace_available, mace_version
 from modules.i18n import t
 from views import nav
@@ -77,21 +77,27 @@ def render() -> None:
     ui.card_grid(
         [
             ("🧠", t("home.features.models"), t("home.features.models.body")),
+            ("🗂️", t("home.features.jobs"), t("home.features.jobs.body")),
             ("🔮", t("home.features.viewer"), t("home.features.viewer.body")),
+            ("🤖", t("home.features.assistant"), t("home.features.assistant.body")),
             ("🏁", t("home.features.batch"), t("home.features.batch.body")),
             ("🚀", t("home.features.hpc"), t("home.features.hpc.body")),
         ],
-        columns=4,
+        columns=3,
     )
 
-    # ── Recent runs ─────────────────────────────────────────────────────
+    # ── Recent jobs (persistent workspace) ─────────────────────────────
     ui.section(t("home.recent.title"))
-    runs = st.session_state.get("runs", [])
-    if not runs:
+    recent = jobs.list_jobs()
+    if not recent:
         st.caption(t("home.recent.empty"))
     else:
-        for r in runs[:8]:
+        for m in recent[:8]:
+            when = (m.get("finished") or m.get("created") or "")[11:19]
+            head = m.get("headline") or m.get("message") or t(f"jobs.status.{m['status']}")
             st.markdown(
-                ui.run_row(r["time"], t(f"common.mode.{r['mode']}"), r["formula"], r["n_atoms"], r["headline"]),
+                ui.run_row(when, t(f"common.mode.{m['mode']}"), m["formula"], m["n_atoms"], head),
                 unsafe_allow_html=True,
             )
+        if st.button(f"🗂️ {t('home.recent.all')}"):
+            nav.go("jobs")
